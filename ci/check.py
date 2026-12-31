@@ -111,6 +111,20 @@ def check_source_tree(source_tree):
                 f"Recovery AIDL dependencies in {filename} differ from vold: "
                 f"expected {sorted(expected)}, found {sorted(dependencies)}")
     print("Recovery and libtar AIDL dependency names/versions match vold: OK")
+    policy_header = (source_tree / "system/vold/fscrypt_policy.h").read_text()
+    tar_header = (source_tree / "bootable/recovery/libtar/libtar.h").read_text()
+    for version in (1, 2):
+        require(re.search(rf"struct fscrypt_policy_v{version}\s*\*fep;", tar_header),
+                f"libtar must use vold's typed fscrypt policy v{version} interface")
+        require(f"struct fscrypt_policy_v{version}" in policy_header,
+                f"vold no longer provides the expected fscrypt policy v{version} interface")
+    helpers = re.compile(r"\b(?:get_policy(?:_size|_descriptor|_content)?|fscrypt_policy_size)\s*\(")
+    for filename in ("append.c", "block.c", "extract.c", "output.c"):
+        source = (source_tree / "bootable/recovery/libtar" / filename).read_text()
+        for helper in helpers.findall(source):
+            require(helper in policy_header,
+                    f"libtar/{filename} calls an unsupported vold fscrypt helper: {helper}")
+    print("libtar fscrypt policy types/helpers match the pinned vold API: OK")
 
 
 def check_image(image, listing):

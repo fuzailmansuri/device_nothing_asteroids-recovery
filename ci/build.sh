@@ -34,7 +34,9 @@ import xml.etree.ElementTree as ElementTree
 
 config = json.loads(Path(sys.argv[1]).read_text())
 manifest = ElementTree.Element("manifest")
-for name, key in (("android_bootable_recovery", "recovery_commit"), ("android_vendor_twrp", "vendor_twrp_commit")):
+for name, key in (("android_bootable_recovery", "recovery_commit"),
+                  ("android_system_vold", "vold_commit"),
+                  ("android_vendor_twrp", "vendor_twrp_commit")):
     ElementTree.SubElement(manifest, "extend-project", name=name, revision=config[key])
 ElementTree.ElementTree(manifest).write(".repo/local_manifests/asteroids.xml", encoding="utf-8", xml_declaration=True)
 PY
@@ -50,9 +52,12 @@ PY
     done
     repo manifest -r -o "$DIST/source-manifest.xml"
     test "$(git -C bootable/recovery rev-parse HEAD)" = "$(read_config recovery_commit)"
+    test "$(git -C system/vold rev-parse HEAD)" = "$(read_config vold_commit)"
     test "$(git -C vendor/twrp rev-parse HEAD)" = "$(read_config vendor_twrp_commit)"
     git -C bootable/recovery apply --check "$WORKSPACE/patches/twrp-14.1-compat.patch"
     git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-compat.patch"
+    git -C bootable/recovery apply --check "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch"
+    git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch"
     git -C vendor/twrp apply --check "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
     git -C vendor/twrp apply "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
     python3 "$WORKSPACE/ci/check_kernel_make.py" "$BUILD_DIR/vendor/twrp/build/tasks/kernel.mk"
@@ -73,6 +78,7 @@ build_recovery() {
     export BUILD_HOSTNAME=github-actions
     source build/envsetup.sh
     lunch "$(read_config lunch)"
+    m -j4 libtar
     m -j4 adbd recoveryimage
 }
 
@@ -99,6 +105,7 @@ config.update(device_tree_commit=os.environ["GITHUB_SHA"], run_url=os.environ["G
 (output / "build-info.json").write_text(json.dumps(config, indent=2) + "\n")
 PY
     cp "$WORKSPACE/patches/twrp-14.1-compat.patch" "$DIST/"
+    cp "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch" "$DIST/"
     cp "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch" "$DIST/"
 }
 

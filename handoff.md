@@ -10,8 +10,8 @@ The owner plans to handle `AGENTS.md` separately from a phone-based agent.
 - Working and default branch: `twrp_14.1`, not `fox_14.1`.
 - Real GitHub fork of `HanahakiClover/device_nothing_asteroids-recovery`.
 - Upstream base: `b5764fc81618447b60a940e998dcc23eb696d1d3`, from `fox_14.1`.
-- Last CI-tested state: `04b94135f613204701093a053e3c8c3dbdaa901e`; the AIDL
-  dependency follow-up described below is now included in this checkout.
+- Last CI-tested state: `f79c01c9f96da0536ec9b630321f0a1f09a75043`; the fscrypt
+  compatibility follow-up described below is now included in this checkout.
 - Goal: a proper TWRP adaptation and working GitHub Actions build for Nothing
   Phone (3a) / Pro, retaining the upstream author's work and attribution.
 - **No successful TWRP build, recovery artifact, flash, or boot test yet.**
@@ -22,7 +22,32 @@ First read `docs/TWRP_ADAPTATION.md`, `BoardConfig.mk`, `twrp_Asteroids.mk`,
 `patches/twrp-14.1-compat.patch`, `patches/twrp-14.1-vendor-compat.patch`, and
 `ci/check_kernel_make.py`.
 
-## Latest failure and AIDL dependency follow-up
+## Latest failure: libtar/vold fscrypt API mismatch
+
+Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/52988782956
+
+This run passed graph generation and reached actual compilation (20411/25720).
+The first failed target was libtar's block.o, followed by append.o: libtar
+used a dynamic fscrypt_policy wrapper and get_policy helpers absent from the
+synced vold header. This is separate from the now-resolved AIDL module names.
+Only diagnostic artifact TWRP-logs-7 exists; no recovery image was produced.
+
+The fscrypt patch reverses only the five libtar files changed by upstream
+97b849918cf578eec5419de6a8061f11164527af, restoring the typed v1/v2 API that
+this Android 14.1 vold actually provides. Existing later ENOKEY handling and
+copyright headers remain. No vold implementation, encryption algorithm, or
+device setting is changed; FBE remains enabled. ci/source.json now pins vold
+to the exact revision used in the failed run. Source checks cover these API
+types/helpers, and the build compiles libtar before the complete recovery.
+
+Next: validate the follow-up CI build. Static API checks do not prove that
+the full image builds or that decryption works on the owner's newer ROM.
+The owner also requested reviewing smrth097/android_bootable_recovery_fox's
+fox_16.0_hsf high-speed-flash commits for a separate TWRP-compatible port.
+They are not included by the fscrypt fix. Do not silently import OrangeFox
+runtime hooks or destructive super-partition fallbacks.
+
+## Previous failure: AIDL dependency names
 
 Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/52982346333
 

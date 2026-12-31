@@ -5,6 +5,7 @@
   "manifest_branch": "twrp-14.1",
   "manifest_commit": "cb31ddec08f495d3f70631b22140642d0045ba0d",
   "recovery_commit": "426b747737e7ce9e9e17da5b4d2ba883f296aec7",
+  "vold_commit": "8e2fb2556d9d4d0b2ad5fea2e301d7c445a1ddb5",
   "vendor_twrp_commit": "1b4b1ff73617ff690ea525e1e1955ae9be603cbf",
   "repo_launcher_commit": "16f1a021f00cb62b8cc8b46e60b4a62060a37dac",
   "repo_launcher_sha256": "d5a78beb87231cadcab6cf40a4db7ea563db70e67a21c249c99090fed6b448a7",

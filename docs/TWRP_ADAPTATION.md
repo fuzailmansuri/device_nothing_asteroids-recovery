@@ -34,6 +34,13 @@ headers against that upstream revision, including renamed and archived files.
   Keystore2 V4, matching the synced vold dependencies. Source-sync checks
   reject stale ndk_platform names and mismatched Keystore2 versions without
   disabling FBE support.
+- libtar's dynamic-policy callers are incompatible with Android 14.1 vold's
+  typed policy API. The fscrypt compatibility patch reverses only the five
+  libtar files from TeamWin commit 97b849918cf578eec5419de6a8061f11164527af,
+  restoring that API's upstream v1/v2 callers without replacing vold, disabling
+  FBE, or changing encryption algorithms. The existing ENOKEY handling remains.
+  vold is pinned, source checks reject unsupported helpers, and CI compiles
+  libtar before the full image so this dependency fails earlier.
 - Old hard-coded build fingerprint and security-date overrides are not carried
   into the active TWRP configuration. No boot-state or attestation claims are added.
 - The requested board identifiers are Asteroids, asteroids, and pineapple.
