@@ -1,6 +1,11 @@
-# device_nothing_asteroids-recovery
+# TWRP for Nothing Phone (3a) / Pro
 
 Recovery tree for the Nothing Phone (3a), codenamed `asteroids`.
+
+This is a fork of
+[HanahakiClover/device_nothing_asteroids-recovery](https://github.com/HanahakiClover/device_nothing_asteroids-recovery),
+adapted for TWRP and maintained by fuzailmansuri.
+The branch is `twrp_14.1`; its build product is `twrp_Asteroids`.
 
 
 ## Information
@@ -19,11 +24,38 @@ Battery                 | Non-removable 5000 mAh
 Dimensions              | 163.5 x 77.5 x 8.4 mm
 Display                 | 6.77" AMOLED, 120hz
 
-Recovery        | OrangeFox Recovery 
+Recovery        | Team Win Recovery Project (unofficial)
 :---------------|:-------------------
-Manifest used   | `fox_14.1`
+Manifest used   | `twrp-14.1`
 
-## Checklist
+## CI and validation
+
+Run **Actions > Build TWRP > Run workflow**, selecting `twrp_14.1`.
+Pushes to this branch also build; pull requests run preflight checks only.
+The output is a dedicated-partition `recovery.img`, its SHA-256 checksum,
+build provenance, a resolved source manifest, and diagnostic logs.
+CI never flashes a phone or wipes data. Push builds do not publish releases;
+select the manual Publish release checkbox to attach a successful image as
+an explicitly untested prerelease.
+
+The connected A059 reports a 104857600-byte recovery partition, matching
+this tree. This is a kernel-less recovery image that uses the installed
+boot kernel and loads device modules from the installed vendor images.
+The original prebuilt kernel remains in history and the tree for attribution,
+but is not substituted for the device's installed kernel.
+
+A passing build is not proof of boot, touchscreen, USB, slot-switching,
+decryption, or flashing support. The inherited checklist below describes
+the upstream OrangeFox build, **not validated TWRP results**. Do not treat
+this adaptation as device-tested until those checks are repeated.
+
+OrangeFox-only configurations and hooks are retained unmodified under
+`legacy/orangefox/`, excluded from TWRP builds. Original license headers
+are retained in active files too. The source patch adapts native AIDL boot
+control; native AIDL haptics settings are retained. Base revisions are recorded in
+`ci/source.json`. See `docs/TWRP_ADAPTATION.md` for the conversion details.
+
+## Upstream OrangeFox checklist (not TWRP validation)
 
 ### Functionality
 
@@ -59,15 +91,22 @@ Manifest used   | `fox_14.1`
 ## Building
 
 > [!NOTE]
-> Refer to the [OrangeFox building guide](https://wiki.orangefox.tech/dev/building) for more details.
+> Use the [TWRP minimal AOSP manifest](https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp/tree/twrp-14.1).
 
-This recovery tree was made for `Asteroids` with OrangeFox and is built with the following command.
+After syncing the manifest, place this tree at `device/nothing/Asteroids`,
+apply `patches/twrp-14.1-compat.patch` to `bootable/recovery`, then build:
 
 ```
-lunch fox_Asteroids-ap2a-eng && mka adbd recoveryimage
+export ALLOW_MISSING_DEPENDENCIES=true
+source build/envsetup.sh
+lunch twrp_Asteroids-ap2a-eng
+m -j4 adbd recoveryimage
 ```
  
 ## Credits
+
+- [HanahakiClover](https://github.com/HanahakiClover), upstream device-tree author and maintainer.
+- TeamWin and the OrangeFox contributors.
 
 - The countless device trees I took inspiration from.
 - [chickendrop89](https://github.com/chickendrop89)'s [device tree](https://github.com/chickendrop89/device_xiaomi_amethyst-recovery) for the Xiaomi Redmi Note _14 Pro+_ 5G, which has the same board and processor as the Nothing Phone (3a)

@@ -17,23 +17,11 @@ DEVICE_PATH := device/nothing/Asteroids
 # Inherit from Asteroids device
 $(call inherit-product, $(DEVICE_PATH)/device.mk)
 
-# Include TWRP props
-$(call inherit-product, $(DEVICE_PATH)/twrp.mk)
-
-# Include Fox props
-$(call inherit-product, $(DEVICE_PATH)/fox.mk)
-
 PRODUCT_DEVICE := Asteroids
-PRODUCT_NAME := fox_Asteroids
+PRODUCT_NAME := twrp_Asteroids
 PRODUCT_BRAND := Nothing
 PRODUCT_MODEL := A059
 PRODUCT_MANUFACTURER := nothing
 
 PRODUCT_GMS_CLIENTID_BASE := android-nothing
-
-PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRIVATE_BUILD_DESC="Asteroids-user 14 UKQ1.241011.001 2503021856 release-keys"
-
-BUILD_FINGERPRINT := Nothing/Asteroids/Asteroids:14/UKQ1.241011.001/2503021856:user/release-keys
-
 

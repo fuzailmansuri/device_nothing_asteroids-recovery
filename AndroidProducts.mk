@@ -24,7 +24,7 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/fox_Asteroids.mk
+    $(LOCAL_DIR)/twrp_Asteroids.mk
 
 COMMON_LUNCH_CHOICES := \
-    fox_Asteroids-ap2a-eng
+    twrp_Asteroids-ap2a-eng

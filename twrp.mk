@@ -19,6 +19,7 @@
 #
 
 # TWRP Configuration
+TW_DEVICE_VERSION := fuzailmansuri
 TW_THEME := portrait_hdpi
 TW_SCREEN_BLANK_ON_BOOT := true
 TW_NO_INPUT_DEVICES := false
@@ -40,6 +41,7 @@ TW_INCLUDE_FASTBOOTD    := true
 
 TW_LOAD_VENDOR_MODULES := "adsp_loader_dlkm.ko rproc_qcom_common.ko q6_dlkm.ko qcom_q6v5.ko qcom_q6v5_pas.ko qcom_sysmon.ko focaltech_fts.ko hapticdrv.ko"
 TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
+TW_LOAD_VENDOR_BOOT_MODULES := true
 
 # Haptics / Vibrations
 TW_SUPPORT_INPUT_AIDL_HAPTICS := true
@@ -77,7 +79,6 @@ RECOVERY_LIBRARY_SOURCE_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libdebuggerd_client.so \
     $(TARGET_OUT_SYSTEM_EXT_SHARED_LIBRARIES)/vendor.display.config@1.0.so \
     $(TARGET_OUT_SYSTEM_EXT_SHARED_LIBRARIES)/vendor.display.config@2.0.so
-TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
 TW_FRAMERATE := 120
 TW_HAS_EDL_MODE := true
 

@@ -1,0 +1,55 @@
+diff --git a/Android.mk b/Android.mk
+index 78b9430..fc92d00 100755
+--- a/Android.mk
++++ b/Android.mk
+@@ -160,9 +160,7 @@ endif
+ 
+ ifeq ($(AB_OTA_UPDATER),true)
+     LOCAL_CFLAGS += -DAB_OTA_UPDATER=1
+-    TWRP_REQUIRED_MODULES += libhardware android.hardware.boot@1.0-service android.hardware.boot@1.0-service.rc \
+-    android.hardware.boot@1.1-service android.hardware.boot@1.1-service.rc \
+-    android.hardware.boot@1.2-service android.hardware.boot@1.2-service.rc
++    TWRP_REQUIRED_MODULES += libhardware
+ endif
+ 
+ ifeq ($(PRODUCT_USE_DYNAMIC_PARTITIONS),true)
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 171fecc..94fe677 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -113,9 +113,7 @@ extern "C" {
+ #endif
+ 
+ #ifdef AB_OTA_UPDATER
+-#include <android/hardware/boot/1.0/IBootControl.h>
+-using android::hardware::boot::V1_0::CommandResult;
+-using android::hardware::boot::V1_0::IBootControl;
++#include <BootControlClient.h>
+ #endif
+ 
+ using android::fs_mgr::DestroyLogicalPartition;
+@@ -3292,18 +3290,19 @@ void TWPartitionManager::Set_Active_Slot(const string& Slot) {
+ 	LOGINFO("Setting active slot %s\n", Slot.c_str());
+ #ifdef AB_OTA_UPDATER
+ 	if (!Active_Slot_Display.empty()) {
+-		android::sp<IBootControl> module = IBootControl::getService();
++		auto module = android::hal::BootControlClient::WaitForService();
+ 		if (module == nullptr) {
+ 			LOGERR("Error getting bootctrl module.\n");
++			return;
+ 		} else {
+ 			uint32_t slot_number = 0;
+ 			if (Slot == "B")
+ 				slot_number = 1;
+-			CommandResult result;
+-			auto ret = module->setActiveBootSlot(slot_number, [&result]
+-					(const CommandResult &cb_result) { result = cb_result; });
+-			if (!ret.isOk() || !result.success)
++			const auto result = module->SetActiveBootSlot(slot_number);
++			if (!result.IsOk() || !result.success) {
+ 				gui_msg(Msg(msg::kError, "unable_set_boot_slot=Error changing bootloader boot slot to {1}")(Slot));
++				return;
++			}
+ 		}
+ 		DataManager::SetValue("tw_active_slot", Slot); // Doing this outside of this if block may result in a seg fault because the DataManager may not be ready yet
+ 	}
