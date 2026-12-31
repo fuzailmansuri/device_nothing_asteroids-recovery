@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
 import subprocess
 import xml.etree.ElementTree as ElementTree
@@ -95,6 +96,23 @@ def check_tree():
     print("TWRP product, recovery layout, XML, arm64 prebuilts, and provenance: OK")
 
 
+def check_source_tree(source_tree):
+    pattern = re.compile(
+        r"\bandroid\.(?:security\.(?:apc|authorization|maintenance)|system\.keystore2)"
+        r"(?:-V\d+)?-ndk(?:_platform)?\b"
+    )
+    providers = set(pattern.findall((source_tree / "system/vold/Android.bp").read_text()))
+    require(len(providers) == 4 and not any("ndk_platform" in name for name in providers),
+            "Unexpected vold AIDL dependencies; review source compatibility")
+    for filename in ("Android.mk", "libtar/Android.mk"):
+        dependencies = set(pattern.findall((source_tree / "bootable/recovery" / filename).read_text()))
+        expected = providers if filename.startswith("libtar/") else providers - {"android.security.apc-ndk"}
+        require(dependencies == expected,
+                f"Recovery AIDL dependencies in {filename} differ from vold: "
+                f"expected {sorted(expected)}, found {sorted(dependencies)}")
+    print("Recovery and libtar AIDL dependency names/versions match vold: OK")
+
+
 def check_image(image, listing):
     data = image.read_bytes()
     require(len(data) <= CONFIG["recovery_partition_size"], "Recovery exceeds the device partition")
@@ -120,9 +138,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--image", type=Path)
     parser.add_argument("--ramdisk-list", type=Path)
+    parser.add_argument("--source-tree", type=Path)
     arguments = parser.parse_args()
     if arguments.image:
         check_image(arguments.image, arguments.ramdisk_list)
+    elif arguments.source_tree:
+        check_source_tree(arguments.source_tree)
     else:
         check_tree()
 

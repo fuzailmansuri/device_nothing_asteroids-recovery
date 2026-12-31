@@ -108,6 +108,7 @@ jobs:
             dist/*.log
             dist/*.log.gz
             dist/disk-usage.txt
+            dist/source-manifest.xml
 
   release:
     needs: build

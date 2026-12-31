@@ -30,6 +30,10 @@ headers against that upstream revision, including renamed and archived files.
   recipe to the kernel-copy target and adds the depmod host-tool prerequisite.
   CI checks the actual patched Makefile with vendor module loading enabled
   and disabled before starting the Android build.
+- Recovery and libtar use the Android 14 NDK AIDL module names, including
+  Keystore2 V4, matching the synced vold dependencies. Source-sync checks
+  reject stale ndk_platform names and mismatched Keystore2 versions without
+  disabling FBE support.
 - Old hard-coded build fingerprint and security-date overrides are not carried
   into the active TWRP configuration. No boot-state or attestation claims are added.
 - The requested board identifiers are Asteroids, asteroids, and pineapple.

@@ -10,8 +10,8 @@ The owner plans to handle `AGENTS.md` separately from a phone-based agent.
 - Working and default branch: `twrp_14.1`, not `fox_14.1`.
 - Real GitHub fork of `HanahakiClover/device_nothing_asteroids-recovery`.
 - Upstream base: `b5764fc81618447b60a940e998dcc23eb696d1d3`, from `fox_14.1`.
-- Base source state: `77c89fc6681c32a6cff90ab2950cdb6c6904e9cf`; the follow-up
-  vendor Make fix described below is now included in this checkout.
+- Last CI-tested state: `04b94135f613204701093a053e3c8c3dbdaa901e`; the AIDL
+  dependency follow-up described below is now included in this checkout.
 - Goal: a proper TWRP adaptation and working GitHub Actions build for Nothing
   Phone (3a) / Pro, retaining the upstream author's work and attribution.
 - **No successful TWRP build, recovery artifact, flash, or boot test yet.**
@@ -22,7 +22,29 @@ First read `docs/TWRP_ADAPTATION.md`, `BoardConfig.mk`, `twrp_Asteroids.mk`,
 `patches/twrp-14.1-compat.patch`, `patches/twrp-14.1-vendor-compat.patch`, and
 `ci/check_kernel_make.py`.
 
-## CI failure and current fix
+## Latest failure and AIDL dependency follow-up
+
+Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/52982346333
+
+This run passed preflight, source sync, the vendor Make regression check, and
+Android Make graph generation. The previous kernel.mk error is resolved. Ninja
+then stopped before device compilation because libtar requested the missing
+`android.security.apc-ndk_platform.so.toc` library. Diagnostic artifact:
+`TWRP-logs-6`. There is still no recovery artifact or hardware validation.
+
+The recovery and libtar Makefiles referenced obsolete `-ndk_platform` modules
+and Keystore2 V1, while the synced vold uses `-ndk` and Keystore2 V4. The
+recovery compatibility patch now aligns all seven references in both files.
+FBE remains enabled; no encryption implementation or key-handling behavior
+is changed. `ci/check.py --source-tree BUILD_DIR` compares both consumers
+against the actual synced vold dependencies before the Android build. The
+resolved source manifest is now retained with failed-build diagnostics too.
+
+Next: monitor the follow-up CI build, inspect any new first fatal error, and
+do not mistake dependency-name validation for successful compilation or FBE
+decryption. The owner has authorized fixing the build and running CI.
+
+## Earlier vendor Make failure and fix
 
 Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/52976664314
 
@@ -52,8 +74,9 @@ the full, exact pinned upstream Makefile using GNU Make. After patching, both
 the module-enabled and module-disabled dry runs passed, including checks for
 the kernel-copy recipe and depmod prerequisite ordering. The check now runs
 after applying the vendor patch during source sync. Static tree/attribution,
-shell syntax, and actionlint checks also passed locally. Full CI validation
-of this fix is still pending; check Actions rather than assuming success.
+shell syntax, and actionlint checks also passed locally. Run `52982346333`
+subsequently confirmed the vendor fix passes Android Make graph generation,
+but failed later at the unrelated AIDL dependency described above.
 
 Only diagnostic artifact `TWRP-logs-5` was uploaded. Image packaging and release
 were skipped. Logs have limited retention; retrieve them before they expire:
@@ -65,7 +88,7 @@ gh run download 52976664314 --repo fuzailmansuri/device_nothing_asteroids-recove
 
 ### Next engineering steps
 
-1. Monitor the CI run for the vendor compatibility fix. Its starting vendor
+1. Monitor the CI run for the AIDL dependency follow-up. The starting vendor
    revision remains `1b4b1ff73617ff690ea525e1e1955ae9be603cbf`, followed by
    the explicit patch. Read the patched rules, not a different upstream tip.
 2. Verify source sync runs the Make regression check and the Android build
