@@ -53,6 +53,9 @@ PY
     test "$(git -C vendor/twrp rev-parse HEAD)" = "$(read_config vendor_twrp_commit)"
     git -C bootable/recovery apply --check "$WORKSPACE/patches/twrp-14.1-compat.patch"
     git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-compat.patch"
+    git -C vendor/twrp apply --check "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
+    git -C vendor/twrp apply "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
+    python3 "$WORKSPACE/ci/check_kernel_make.py" "$BUILD_DIR/vendor/twrp/build/tasks/kernel.mk"
     local device_path
     device_path=$(read_config device_path)
     mkdir -p "$device_path"
@@ -95,6 +98,7 @@ config.update(device_tree_commit=os.environ["GITHUB_SHA"], run_url=os.environ["G
 (output / "build-info.json").write_text(json.dumps(config, indent=2) + "\n")
 PY
     cp "$WORKSPACE/patches/twrp-14.1-compat.patch" "$DIST/"
+    cp "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch" "$DIST/"
 }
 
 case "$1" in

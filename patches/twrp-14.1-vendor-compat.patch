@@ -1,0 +1,17 @@
+diff --git a/build/tasks/kernel.mk b/build/tasks/kernel.mk
+--- a/build/tasks/kernel.mk
++++ b/build/tasks/kernel.mk
+@@ -589,12 +589,12 @@ endif
+ ## Install it
+ 
+ ifeq ($(NEEDS_KERNEL_COPY),true)
++$(INSTALLED_KERNEL_TARGET): $(KERNEL_BIN) $(DEPMOD)
+ ifneq ($(TW_LOAD_VENDOR_MODULES),)
+ ifdef TARGET_PREBUILT_KERNEL
+ 	$(call twrp-depmod)
+ endif
+ endif
+-$(INSTALLED_KERNEL_TARGET): $(KERNEL_BIN)
+ 	$(transform-prebuilt-to-target)
+ endif
+ 

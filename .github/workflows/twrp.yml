@@ -96,6 +96,7 @@ jobs:
             dist/image-header.txt
             dist/ramdisk-files.txt
             dist/twrp-14.1-compat.patch
+            dist/twrp-14.1-vendor-compat.patch
       - name: Upload diagnostic logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -127,4 +128,4 @@ jobs:
         run: |
           cd artifacts
           sha256sum --check recovery.img.sha256
-          gh release create "twrp-Asteroids-ci-$GITHUB_RUN_NUMBER" recovery.img recovery.img.sha256 build-info.json source-manifest.xml image-header.txt ramdisk-files.txt twrp-14.1-compat.patch --target "$GITHUB_SHA" --prerelease --title "Unofficial TWRP Asteroids CI $GITHUB_RUN_NUMBER" --notes "CI-built, not device-tested. Boot, touch, USB, decryption, and slot switching remain unverified. Forked from HanahakiClover/device_nothing_asteroids-recovery; original copyright and credits retained."
+          gh release create "twrp-Asteroids-ci-$GITHUB_RUN_NUMBER" recovery.img recovery.img.sha256 build-info.json source-manifest.xml image-header.txt ramdisk-files.txt twrp-14.1-compat.patch twrp-14.1-vendor-compat.patch --target "$GITHUB_SHA" --prerelease --title "Unofficial TWRP Asteroids CI $GITHUB_RUN_NUMBER" --notes "CI-built, not device-tested. Boot, touch, USB, decryption, and slot switching remain unverified. Forked from HanahakiClover/device_nothing_asteroids-recovery; original copyright and credits retained."

@@ -25,6 +25,11 @@ headers against that upstream revision, including renamed and archived files.
   not requested. The patch does not modify existing source copyright headers.
 - Module loading includes installed vendor_boot modules. No firmware blobs,
   userdata, metadata, or installed device partitions are rewritten by CI.
+- The pinned vendor/twrp kernel-copy rule has its depmod recipe before its
+  target declaration. A separate vendor compatibility patch attaches the
+  recipe to the kernel-copy target and adds the depmod host-tool prerequisite.
+  CI checks the actual patched Makefile with vendor module loading enabled
+  and disabled before starting the Android build.
 - Old hard-coded build fingerprint and security-date overrides are not carried
   into the active TWRP configuration. No boot-state or attestation claims are added.
 - The requested board identifiers are Asteroids, asteroids, and pineapple.
