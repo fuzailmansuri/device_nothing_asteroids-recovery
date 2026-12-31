@@ -97,11 +97,12 @@ def check_tree():
 
 
 def check_source_tree(source_tree):
+    vold_build = (source_tree / "system/vold/Android.bp").read_text()
     pattern = re.compile(
         r"\bandroid\.(?:security\.(?:apc|authorization|maintenance)|system\.keystore2)"
         r"(?:-V\d+)?-ndk(?:_platform)?\b"
     )
-    providers = set(pattern.findall((source_tree / "system/vold/Android.bp").read_text()))
+    providers = set(pattern.findall(vold_build))
     require(len(providers) == 4 and not any("ndk_platform" in name for name in providers),
             "Unexpected vold AIDL dependencies; review source compatibility")
     for filename in ("Android.mk", "libtar/Android.mk"):
@@ -111,6 +112,7 @@ def check_source_tree(source_tree):
                 f"Recovery AIDL dependencies in {filename} differ from vold: "
                 f"expected {sorted(expected)}, found {sorted(dependencies)}")
     print("Recovery and libtar AIDL dependency names/versions match vold: OK")
+    check_vold_link_dependencies(source_tree, vold_build)
     policy_header = (source_tree / "system/vold/fscrypt_policy.h").read_text()
     tar_header = (source_tree / "bootable/recovery/libtar/libtar.h").read_text()
     for version in (1, 2):
@@ -125,6 +127,34 @@ def check_source_tree(source_tree):
             require(helper in policy_header,
                     f"libtar/{filename} calls an unsupported vold fscrypt helper: {helper}")
     print("libtar fscrypt policy types/helpers match the pinned vold API: OK")
+
+
+def check_vold_link_dependencies(source_tree, vold_build):
+    default_libs = re.search(r'name:\s*"vold_default_libs",(.*?)\n}', vold_build, re.DOTALL)
+    require(default_libs, "vold_default_libs is missing; review libvold link dependencies")
+    expected = {
+        "static": {"libasync_safe"},
+        "shared": {"libsysutils", "libboot_control_client"},
+    }
+    for linkage, libraries in expected.items():
+        declared = re.search(rf"\b{linkage}_libs:\s*\[(.*?)\]", default_libs[1], re.DOTALL)
+        require(declared, f"vold no longer declares {linkage} link dependencies")
+        require(libraries <= set(re.findall(r'"([^"\n]+)"', declared[1])),
+                f"vold's {linkage} link dependencies changed; review the recovery patch")
+    for filename in ("Android.mk", "libtar/Android.mk"):
+        build = (source_tree / "bootable/recovery" / filename).read_text()
+        primary_module = re.split(r"(?m)^include \$\(BUILD_", build, maxsplit=1)[0]
+        primary_module = primary_module.replace("\\\n", " ")
+        for linkage, libraries in expected.items():
+            assignments = re.findall(
+                rf"(?m)^\s*LOCAL_{linkage.upper()}_LIBRARIES\s*(?::=|\+=|=)\s*([^\n]*)",
+                primary_module,
+            )
+            dependencies = set(" ".join(assignments).split())
+            missing = libraries - dependencies
+            require(not missing,
+                    f"{filename} is missing libvold {linkage} link dependencies: {sorted(missing)}")
+    print("Recovery and libtar declare libvold's Netlink, async-safe, and boot-control link providers: OK")
 
 
 def check_image(image, listing):

@@ -62,6 +62,7 @@ PY
     git -C vendor/twrp apply "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
     python3 "$WORKSPACE/ci/check_kernel_make.py" "$BUILD_DIR/vendor/twrp/build/tasks/kernel.mk"
     python3 "$WORKSPACE/ci/check.py" --source-tree "$BUILD_DIR"
+    python3 "$WORKSPACE/ci/test_vold_link.py" "$BUILD_DIR"
     local device_path
     device_path=$(read_config device_path)
     mkdir -p "$device_path"

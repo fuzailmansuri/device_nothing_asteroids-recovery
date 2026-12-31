@@ -41,6 +41,12 @@ headers against that upstream revision, including renamed and archived files.
   FBE, or changing encryption algorithms. The existing ENOKEY handling remains.
   vold is pinned, source checks reject unsupported helpers, and CI compiles
   libtar before the full image so this dependency fails earlier.
+- Both Make consumers of static libvold explicitly link libsysutils and
+  libboot_control_client as shared libraries and libasync_safe as a static
+  library. Android 14 vold uses these for NetlinkEvent, BootControlClient,
+  and async_safe_format_log; the old TWRP Make lists omitted these providers.
+  Source checks guard the declarations and the early libtar build tests
+  actual linkage. Undefined-symbol checks remain enabled.
 - Old hard-coded build fingerprint and security-date overrides are not carried
   into the active TWRP configuration. No boot-state or attestation claims are added.
 - The requested board identifiers are Asteroids, asteroids, and pineapple.

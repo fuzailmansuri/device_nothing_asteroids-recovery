@@ -10,8 +10,8 @@ The owner plans to handle `AGENTS.md` separately from a phone-based agent.
 - Working and default branch: `twrp_14.1`, not `fox_14.1`.
 - Real GitHub fork of `HanahakiClover/device_nothing_asteroids-recovery`.
 - Upstream base: `b5764fc81618447b60a940e998dcc23eb696d1d3`, from `fox_14.1`.
-- Last CI-tested state: `f79c01c9f96da0536ec9b630321f0a1f09a75043`; the fscrypt
-  compatibility follow-up described below is now included in this checkout.
+- Last CI-tested state: `425262db212691e506a925afd0e03200cc07c433`; the missing
+  libvold link providers described below are now included in this checkout.
 - Goal: a proper TWRP adaptation and working GitHub Actions build for Nothing
   Phone (3a) / Pro, retaining the upstream author's work and attribution.
 - **No successful TWRP build, recovery artifact, flash, or boot test yet.**
@@ -22,7 +22,30 @@ First read `docs/TWRP_ADAPTATION.md`, `BoardConfig.mk`, `twrp_Asteroids.mk`,
 `patches/twrp-14.1-compat.patch`, `patches/twrp-14.1-vendor-compat.patch`, and
 `ci/check_kernel_make.py`.
 
-## Latest failure: libtar/vold fscrypt API mismatch
+## Latest failure: missing libvold link providers
+
+Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/52998580798
+
+The fscrypt compatibility fix compiled successfully. The early libtar build
+then failed at linking libtar.so (5111/5115), not at fscrypt compilation:
+NetlinkEvent::dump/findParam, async_safe_format_log, and
+android::hal::BootControlClient::WaitForService were unresolved. Only
+diagnostic artifact TWRP-logs-8 was produced; this is not an image build.
+
+Android 14 vold's defaults declare the providers as shared libsysutils and
+libboot_control_client, plus static libasync_safe. TWRP's Make consumer lists
+did not carry these libvold dependencies through to the final link. The
+compatibility patch now adds them to libtar and to recovery (which already
+linked libboot_control_client). Source checks guard both consumers against
+these omissions and compare linkage types with the pinned vold defaults.
+The real early libtar link remains the CI verification gate. No undefined
+symbol suppression, encryption changes, or missing-library stubs are used.
+
+Next: validate the follow-up CI run through the full image and packaging.
+Keep the separate HSF port out of this build-failure fix. Its scratch
+generator is unfinished and has not been applied to the device repository.
+
+## Previous failure: libtar/vold fscrypt API mismatch
 
 Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/52988782956
 
@@ -214,8 +237,9 @@ sync. Not every project is independently pinned by this device repository.
   without agreement on a host.
 - Runner preparation deletes selected toolchains only on that ephemeral CI
   machine and creates swap. Do not execute that cleanup on a personal host.
-- `ci/build.sh sync` verifies downloads/revisions, applies both patches, and
-  copies the tree. `build` runs `m -j4 adbd recoveryimage`. `package` checks
+- `ci/build.sh sync` verifies downloads/revisions, applies the three patches,
+  and copies the tree. `build` first links `m -j4 libtar`, then runs
+  `m -j4 adbd recoveryimage`. `package` checks
   AVB with the configured test key, header/size, and required ramdisk files.
 - `ALLOW_MISSING_DEPENDENCIES=true` is currently set. A passed static check
   is not evidence all runtime dependencies exist.
