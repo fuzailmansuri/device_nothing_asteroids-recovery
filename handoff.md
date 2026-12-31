@@ -1,6 +1,6 @@
 # Temporary agent handoff: Asteroids TWRP
 
-Updated: 2026-12-31. This is a handoff, not a successful-build report.
+Updated: 2027-01-01. This is a handoff, not a successful-build report.
 Remove this temporary file once its useful context has been retained elsewhere.
 The owner plans to handle `AGENTS.md` separately from a phone-based agent.
 
@@ -10,8 +10,8 @@ The owner plans to handle `AGENTS.md` separately from a phone-based agent.
 - Working and default branch: `twrp_14.1`, not `fox_14.1`.
 - Real GitHub fork of `HanahakiClover/device_nothing_asteroids-recovery`.
 - Upstream base: `b5764fc81618447b60a940e998dcc23eb696d1d3`, from `fox_14.1`.
-- Last CI-tested state: `425262db212691e506a925afd0e03200cc07c433`; the missing
-  libvold link providers described below are now included in this checkout.
+- Last CI-tested state: `b4413840b262fb961259efa237fe029dc666f2eb`; the libtar
+  link succeeded, but recovery compilation hit obsolete userdata FDE calls.
 - Goal: a proper TWRP adaptation and working GitHub Actions build for Nothing
   Phone (3a) / Pro, retaining the upstream author's work and attribution.
 - **No successful TWRP build, recovery artifact, flash, or boot test yet.**
@@ -22,7 +22,33 @@ First read `docs/TWRP_ADAPTATION.md`, `BoardConfig.mk`, `twrp_Asteroids.mk`,
 `patches/twrp-14.1-compat.patch`, `patches/twrp-14.1-vendor-compat.patch`, and
 `ci/check_kernel_make.py`.
 
-## Latest failure: missing libvold link providers
+## Latest failure: removed userdata FDE APIs
+
+Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/53003461752
+
+The early libtar build completed (5165/5165), confirming the previous link
+fix. Full recovery compilation then failed at 19112/21582 because the pinned
+TeamWin sources still call set_partition_data, cryptfs_check_footer,
+cryptfs_get_password_type, delete_crypto_blk_dev, and cryptfs_check_passwd,
+although Android 14.1 vold no longer declares those userdata FDE APIs.
+
+The separate twrp-14.1-fbe-compat.patch removes unsupported FDE fallbacks
+without disabling the existing FBE paths or providing success stubs. It also
+fixes metadata mounting: the sixth vold argument is zoned_device, not the
+fstab path; an empty zoned device and the optional fstab now occupy arguments
+six and seven respectively. The encryption/format flags remain false.
+
+Local checks apply all three recovery patches to clean pinned sources,
+compare recovery callers with vold, reject reintroduced FDE calls and
+misplaced metadata arguments, and compile/run the actual Decrypt_Device
+control flow in three feature configurations using host stubs. These tests
+do not exercise Android services, actual keys, or a device. CI must still
+complete the full Android build and image validation.
+
+The owner explicitly skipped HSF. Do not add the separate HSF work to this
+build-failure fix. No flash or reboot is authorized by the CI request.
+
+## Previous failure: missing libvold link providers
 
 Run: https://github.com/fuzailmansuri/device_nothing_asteroids-recovery/actions/runs/52998580798
 

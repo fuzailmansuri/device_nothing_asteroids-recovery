@@ -58,11 +58,14 @@ PY
     git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-compat.patch"
     git -C bootable/recovery apply --check "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch"
     git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch"
+    git -C bootable/recovery apply --check "$WORKSPACE/patches/twrp-14.1-fbe-compat.patch"
+    git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-fbe-compat.patch"
     git -C vendor/twrp apply --check "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
     git -C vendor/twrp apply "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
     python3 "$WORKSPACE/ci/check_kernel_make.py" "$BUILD_DIR/vendor/twrp/build/tasks/kernel.mk"
     python3 "$WORKSPACE/ci/check.py" --source-tree "$BUILD_DIR"
     python3 "$WORKSPACE/ci/test_vold_link.py" "$BUILD_DIR"
+    python3 "$WORKSPACE/ci/test_fbe_compat.py" "$BUILD_DIR"
     local device_path
     device_path=$(read_config device_path)
     mkdir -p "$device_path"
@@ -107,6 +110,7 @@ config.update(device_tree_commit=os.environ["GITHUB_SHA"], run_url=os.environ["G
 PY
     cp "$WORKSPACE/patches/twrp-14.1-compat.patch" "$DIST/"
     cp "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch" "$DIST/"
+    cp "$WORKSPACE/patches/twrp-14.1-fbe-compat.patch" "$DIST/"
     cp "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch" "$DIST/"
 }
 

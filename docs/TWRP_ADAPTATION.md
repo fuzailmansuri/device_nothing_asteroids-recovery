@@ -1,4 +1,4 @@
-# TWRP adaptation, 2026-12-31
+# TWRP adaptation, 2027-01-01
 
 ## Provenance
 
@@ -47,6 +47,13 @@ headers against that upstream revision, including renamed and archived files.
   and async_safe_format_log; the old TWRP Make lists omitted these providers.
   Source checks guard the declarations and the early libtar build tests
   actual linkage. Undefined-symbol checks remain enabled.
+- Android 14.1 removed the legacy userdata FDE implementation but retained
+  stale recovery callers. The FBE compatibility patch removes those callers
+  and rejects unsupported FDE explicitly while retaining existing FBE paths.
+  Metadata mounting passes an empty zoned-device argument and the optional
+  additional fstab as argument seven, matching the pinned vold declaration.
+  Source guards and host-compiled control-flow tests run before the Android
+  build; they are not proof of working on-device decryption.
 - Old hard-coded build fingerprint and security-date overrides are not carried
   into the active TWRP configuration. No boot-state or attestation claims are added.
 - The requested board identifiers are Asteroids, asteroids, and pineapple.

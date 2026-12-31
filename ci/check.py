@@ -127,6 +127,38 @@ def check_source_tree(source_tree):
             require(helper in policy_header,
                     f"libtar/{filename} calls an unsupported vold fscrypt helper: {helper}")
     print("libtar fscrypt policy types/helpers match the pinned vold API: OK")
+    check_fbe_api(source_tree)
+
+
+def check_fbe_api(source_tree):
+    recovery = source_tree / "bootable/recovery"
+    partition = (recovery / "partition.cpp").read_text()
+    manager = (recovery / "partitionmanager.cpp").read_text()
+    retired = (
+        "set_partition_data", "cryptfs_check_footer", "cryptfs_get_password_type",
+        "delete_crypto_blk_dev", "cryptfs_check_passwd",
+    )
+    for filename, source in (("partition.cpp", partition), ("partitionmanager.cpp", manager)):
+        for function in retired:
+            require(not re.search(rf"\b{function}\s*\(", source),
+                    f"{filename} still calls retired FDE API {function}")
+    require("android::keystore::Decrypt_DE()" in partition and
+            "android::keystore::Decrypt_User(" in manager,
+            "Existing FBE decryption entry points must remain enabled")
+    metadata = (source_tree / "system/vold/MetadataCrypt.h").read_text()
+    declaration = re.search(r"\bfscrypt_mount_metadata_encrypted\((.*?)\);", metadata, re.DOTALL)
+    require(declaration, "vold metadata-mount API is missing")
+    parameters = declaration[1].split(",")
+    require(len(parameters) == 7 and "zoned_device" in parameters[5] and "fstab_path" in parameters[6],
+            "vold metadata-mount parameters changed; review recovery compatibility")
+    arguments = re.search(r"android::vold::fscrypt_mount_metadata_encrypted\((.*)\)\)\s*{", manager)
+    require(arguments, "Recovery metadata-mount call is missing")
+    expected = ('Decrypt_Data->Actual_Block_Device,Decrypt_Data->Mount_Point,false,false,'
+                'Decrypt_Data->Current_File_System,"",'
+                'TWFunc::Path_Exists(additional_fstab)?additional_fstab:""')
+    require(re.sub(r"\s+", "", arguments[1]) == expected,
+            "Recovery must pass an empty zoned device and its fstab as metadata argument seven")
+    print("FBE-only recovery rejects retired FDE APIs and matches vold metadata-mount arguments: OK")
 
 
 def check_vold_link_dependencies(source_tree, vold_build):
