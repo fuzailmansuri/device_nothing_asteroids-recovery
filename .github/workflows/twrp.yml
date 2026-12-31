@@ -1,0 +1,130 @@
+name: Build TWRP
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish successful artifacts as an untested prerelease
+        type: boolean
+        default: false
+  push:
+    branches: [twrp_14.1]
+  pull_request:
+    branches: [twrp_14.1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twrp-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate tree and upstream attribution
+        shell: bash
+        run: |
+          upstream=$(python3 -c 'import json; print(json.load(open("ci/source.json"))["upstream_commit"])')
+          git fetch --no-tags --depth=1 https://github.com/HanahakiClover/device_nothing_asteroids-recovery.git "$upstream"
+          python3 ci/check.py
+          bash -n ci/build.sh
+          bash -n recovery/root/system/bin/runatboot.sh
+          git diff --check
+
+  build:
+    needs: preflight
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated runner and build dependencies
+        shell: bash
+        run: |
+          echo "BUILD_DIR=$RUNNER_TEMP/twrp" >> "$GITHUB_ENV"
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          docker image prune --all --force
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential cpio curl flex g++-multilib gcc-multilib git gnupg gperf lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses-dev libssl-dev libxml2-utils lz4 lzop python3 python-is-python3 rsync schedtool squashfs-tools unzip xsltproc zip zlib1g-dev
+          sudo fallocate -l 8G /mnt/twrp-swap
+          sudo chmod 600 /mnt/twrp-swap
+          sudo mkswap /mnt/twrp-swap
+          sudo swapon /mnt/twrp-swap
+          df -h
+          free -h
+          mkdir -p dist
+      - name: Sync pinned TWRP sources and apply device compatibility patch
+        shell: bash
+        run: bash ci/build.sh sync 2>&1 | tee dist/sync.log
+      - name: Build adbd and dedicated recovery image
+        shell: bash
+        run: bash ci/build.sh build 2>&1 | tee dist/build.log
+      - name: Validate and package recovery
+        shell: bash
+        run: bash ci/build.sh package 2>&1 | tee dist/validation.log
+      - name: Collect build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p dist
+          for filename in build_error build verbose; do
+            if [ -f "$BUILD_DIR/out/$filename.log" ]; then cp "$BUILD_DIR/out/$filename.log" "dist/android-$filename.log"; fi
+            if [ -f "$BUILD_DIR/out/$filename.log.gz" ]; then cp "$BUILD_DIR/out/$filename.log.gz" "dist/android-$filename.log.gz"; fi
+          done
+          df -h > dist/disk-usage.txt
+      - name: Upload validated recovery
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: TWRP-Asteroids-${{ github.run_number }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/recovery.img
+            dist/recovery.img.sha256
+            dist/build-info.json
+            dist/source-manifest.xml
+            dist/image-header.txt
+            dist/ramdisk-files.txt
+            dist/twrp-14.1-compat.patch
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: TWRP-logs-${{ github.run_number }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            dist/*.log
+            dist/*.log.gz
+            dist/disk-usage.txt
+
+  release:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: TWRP-Asteroids-${{ github.run_number }}
+          path: artifacts
+      - name: Publish explicit prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          cd artifacts
+          sha256sum --check recovery.img.sha256
+          gh release create "twrp-Asteroids-ci-$GITHUB_RUN_NUMBER" recovery.img recovery.img.sha256 build-info.json source-manifest.xml image-header.txt ramdisk-files.txt twrp-14.1-compat.patch --target "$GITHUB_SHA" --prerelease --title "Unofficial TWRP Asteroids CI $GITHUB_RUN_NUMBER" --notes "CI-built, not device-tested. Boot, touch, USB, decryption, and slot switching remain unverified. Forked from HanahakiClover/device_nothing_asteroids-recovery; original copyright and credits retained."
