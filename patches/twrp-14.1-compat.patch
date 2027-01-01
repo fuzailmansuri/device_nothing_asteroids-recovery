@@ -109,3 +109,25 @@ index 171fecc..94fe677 100755
  		}
  		DataManager::SetValue("tw_active_slot", Slot); // Doing this outside of this if block may result in a seg fault because the DataManager may not be ready yet
  	}
+diff --git a/prebuilt/Android.mk b/prebuilt/Android.mk
+index e1c4e9d..d1f8a22 100644
+--- a/prebuilt/Android.mk
++++ b/prebuilt/Android.mk
+@@ -465,6 +465,7 @@ LOCAL_POST_INSTALL_CMD += \
+     ifeq ($(TARGET_USES_MKE2FS), true)
+         LOCAL_POST_INSTALL_CMD += \
+             && cp $(TARGET_OUT_ETC)/mke2fs.conf $(TARGET_RECOVERY_ROOT_OUT)/system/etc/mke2fs.conf
++        LOCAL_REQUIRED_MODULES += mke2fs.conf
+     endif
+ LOCAL_REQUIRED_MODULES += init_second_stage.recovery \
+     reboot.recovery \
+@@ -473,6 +474,7 @@ LOCAL_REQUIRED_MODULES += init_second_stage.recovery \
+     plat_hardware_contexts \
+     vndservice_contexts \
+     plat_keystore2_key_contexts \
+-    vendor_hwservice_contexts
++    vendor_hwservice_contexts \
++    task_profiles.json
+ 
+ include $(BUILD_PHONY_PACKAGE)
+
