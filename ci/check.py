@@ -201,7 +201,7 @@ def check_image(image, listing):
     require(data[-64:-60] == b"AVBf", "Recovery AVB footer missing")
     if listing:
         entries = {line.removeprefix("./") for line in listing.read_text().splitlines()}
-        for filename in ("recovery", "adbd", "recovery.fstab", "android.hardware.boot-service.qti"):
+        for filename in ("recovery", "adbd", "otaripper", "recovery.fstab", "android.hardware.boot-service.qti"):
             require(any(entry.endswith("/" + filename) for entry in entries), f"Ramdisk missing {filename}")
         require(not any("postrecoveryboot.sh" in entry or "legacy/orangefox" in entry for entry in entries),
                 "Legacy hooks leaked into recovery ramdisk")

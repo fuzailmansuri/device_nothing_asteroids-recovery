@@ -113,5 +113,6 @@ m -j4 adbd recoveryimage
 - [ROM dumps](https://dumps.tadiphone.dev/dumps/nothing/asteroids/-/tree/qssi_64-user-16-BQ2A.250721.001-BP2A.250605.031.A3-2511181551-release-keys?ref_type=heads) from the Nothing Phone (3a), which I took some files from in order to make this device tree.
 - [MrYacha](https://gitlab.com/MrYacha)'s original tree which I forked to continue his work.
 - The [OrangeFox discord server](https://discord.gg/GpYTArw22N) which helped me through some of the hard work and gave tips.
+- [Samarth (smrth097)](https://github.com/smrth097) for the High-Speed Flash (HSF) recovery implementation ([`android_bootable_recovery_fox`](https://github.com/smrth097/android_bootable_recovery_fox)) and `otaripper` integration ([`device-nothing-frogger-recovery`](https://gitlab.com/smrth097/device-nothing-frogger-recovery/-/commit/a994450517927e3a5f611c749c4ded5d7960afaf)), building on [`khargosxh18/android_bootable_recovery_fox`](https://github.com/khargosxh18/android_bootable_recovery_fox) and [`Sanjis-Android-Playground/device_xiaomi_alioth_recovery`](https://github.com/Sanjis-Android-Playground/device_xiaomi_alioth_recovery) (`otaripper` prebuilt).
 
 

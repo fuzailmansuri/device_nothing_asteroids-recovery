@@ -60,6 +60,8 @@ PY
     git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch"
     git -C bootable/recovery apply --check "$WORKSPACE/patches/twrp-14.1-fbe-compat.patch"
     git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-fbe-compat.patch"
+    git -C bootable/recovery apply --check "$WORKSPACE/patches/twrp-14.1-hsf.patch"
+    git -C bootable/recovery apply "$WORKSPACE/patches/twrp-14.1-hsf.patch"
     git -C vendor/twrp apply --check "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
     git -C vendor/twrp apply "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch"
     python3 "$WORKSPACE/ci/check_kernel_make.py" "$BUILD_DIR/vendor/twrp/build/tasks/kernel.mk"
@@ -111,6 +113,7 @@ PY
     cp "$WORKSPACE/patches/twrp-14.1-compat.patch" "$DIST/"
     cp "$WORKSPACE/patches/twrp-14.1-fscrypt-compat.patch" "$DIST/"
     cp "$WORKSPACE/patches/twrp-14.1-fbe-compat.patch" "$DIST/"
+    cp "$WORKSPACE/patches/twrp-14.1-hsf.patch" "$DIST/"
     cp "$WORKSPACE/patches/twrp-14.1-vendor-compat.patch" "$DIST/"
 }
 
